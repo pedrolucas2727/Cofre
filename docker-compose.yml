@@ -8,7 +8,7 @@ services:
     - TRUST_PROXY=false
     - COOKIE_SECURE=false
     ports:
-      - "4000:4000"
+      - "4000:3000"
     volumes: 
       - cofre-dados:/data
 volumes:
