@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cofre Pedro</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="d-flex min-vh-100">
+        <aside class="siderbar d-flex flex-column p-3 gap-4 bg-secondary">
+            <div class="mb-3">
+                <h2>Cofre Pedro 🔑</h2>
+            </div>
+
+            <ul id="listaCategoria" class="nav flex-column gap-1"></ul>
+
+            <div class="rodape mt-auto pt-3 px-2">
+                <button class="btn btn-outline-light btn-sm mb-2" data-bs-toggle="modal" data-bs-target="#modalCategoria">Nova Categotia</button>
+                <button id="btnSair" class="btn btn-outline-light btn-sm mb-2">Sair</button>
+            </div>
+            <div>
+                <p>Bloqueia sozinho após 5 min sem uso</p>
+            </div>
+        </aside>
+
+        <main class="flex-grow-1 p-4">
+            <div class="d-flex justify-content-between aling-items-center mb-4">
+                <h1 class="h3 mb-0" id="tituloLista">Todas as credenciais</h1>
+                <button class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#modalCredencial">Novo registro</button>
+            </div>
+            <div id="listaCredenciais" class="list-goup"></div>
+            <p id="vazio" class="text-secondary d-none">Nenhuma credencial aqui ainda. Clique em "Novo registro"</p>
+        </main>
+    </div>
+
+    <!--MODAL: Nova Categoria-->
+    <div class="modal fade" id="modalCategoria" tabindex="-1" aria-labelledby="tituloModal" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form class="modal-content" id="formCategoria">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="tituloModal">Nova categoria</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    <label for="nomeCategoria" class="form-label">Nome da Categoria</label>
+                    <input type="text" class="form-control" id="nomeCategoria" placeholder="EX.: Bancos" required>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar Categoria</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!--Modal: novo registro-->
+    <div class="modal fade" id="modalCredencial" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form class="modal-content" id="formCredencial">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5">Novo Registro</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div>
+                    <label for="site" class="form-label">Site ou aplicativo</label>
+                    <input type="text" class="form-control" id="site" placeholder="Ex.: Netflix.com" required>
+                </div>
+                <div>
+                    <label for="usuario" class="form-label">Usuario ou e-mail</label>
+                    <input type="text" class="form-control" id="usuario" required>
+                </div>
+                <div>
+                    <label for="senha" class="form-label">Senha</label>
+                    <input type="password" class="form-control" id="senha" autocomplete="new-password" required>
+                </div>
+                <div>
+                    <label for="categoriaSelect" class="form-label">Categoria</label>
+                    <select class="form-select" id="categoriaSelect"></select>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-warning">Salvar registro</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <dialog id="dialogSenha" class="bg-body text-body border rounded p-4" style="width: min(420px, 90vw);">
+        <h2 class="fs-5">Editar Senha</h2>
+        <p class="text-secondary">Nova senha para <strong id="siteEditando"></strong></p>
+
+        <input type="password" id="novaSenha" class="form-control mb-3" autocomplete="new-password" required>
+
+        <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-outiline-secondary" id="btnCancelarSenha">Cancelar</button>
+            <button type="button" class="btn btn-warning" id="btnSalvarSenha">Salvar nova senha</button>
+        </div>
+    </dialog>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let categoriaAtual = null
+
+        async function api(url, opcoes = {}){
+            if(opcoes.body){
+                opcoes.headers = {'Content-type': 'application/json'}
+                opcoes.body = JSON.stringify(opcoes.body)
+            }
+            const r = await fetch(url, opcoes)
+            if(r.status === 401){
+                location.href = '/login'
+                return new Promise(() => {})
+            }
+            if(r.status === 204) return null
+            const dados = await r.json()
+            if(!r.ok)throw new Error(dados.erro || 'algo deu errado')
+            return dados
+        }
+
+        //--------------------Categoria-------------------------
+        function criarItemCategoria(nome, total, id){
+            const li = document.createElement('li')
+            li.className = 'd-flex aling-items-center gap-1'
+
+            const a = document.createElement('a')
+            a.href = '#'
+            a.className = 'nav-link flex-grow-1 d-flex justify-content-between text-white'
+            if(categoriaAtual === id) a.classList.add('active')
+
+            const spanNome = document.createElement('span')
+            spanNome.textContent = nome
+            const spanTotal = document.createElement('small')
+            spanTotal.textContent = total
+            a.append(spanNome, spanTotal)
+            a.onclick = (e) => {
+                e.preventDefault()
+                categoriaAtual = id
+                document.getElementById('tituloLista').textContent = id ? nome : 'Todas as credenciais'
+                carregarTudo()
+            }
+            li.appendChild(a)
+
+            if(id !== null){
+                const btn = document.createElement('button')
+                btn.type = 'button'
+                btn.className = 'btn btn-sm btn-outline-danger'
+                btn.textContent = 'x'
+                btn.title = 'Excluir Categoria'
+                btn.setAttribute('aria-label', `Excluir categoria ${nome}`)
+                btn.onclick = async () => {
+                    if(!confirm(`Excluir a categoria "${nome}"?\nAs Credenciais dela não serão apagadas, só ficaram sem categoria`))return
+                    try{
+                        await api(`/api/categorias/${id}`, {method: 'DELETE'})
+                        if(categoriaAtual === id){
+                            categoriaAtual = null
+                            document.getElementById('tituloLista').textContent = 'Todas as credenciais'
+                        }
+                        carregarTudo()
+                    }catch (erro){
+                        console.error(erro)
+                        alert(erro.message || erro)
+                    }
+                }
+                li.appendChild(btn)
+            }
+            return li
+        }
+
+        async function carregarCategorias(){
+            const categorias = await api('/api/categorias')
+            const totas = await api('/api/credenciais')
+            const lista = document.getElementById('listaCategoria')
+            const select = document.getElementById('categoriaSelect')
+            lista.replaceChildren()
+            select.replaceChildren()
+
+            lista.appendChild(criarItemCategoria('Todas', totas.length, null))
+
+            categorias.forEach((c) => {
+                lista.appendChild(criarItemCategoria(c.nome, c.total, c.id))
+                const op = document.createElement('option')
+                op.value = c.id
+                op.textContent = c.nome
+                select.appendChild(op)
+            })
+        }
+
+        //-------------CREDENCIAIS----------------------
+        function criarLinha(c) {
+            const item = document.createElement('div')
+            item.className = 'list-group-item d-flex aling-items-center gap-3'
+
+            const info = document.createElement('div')
+            info.className = 'flex-grow-1'
+            const site = document.createElement('strong')
+            site.textContent= c.site
+            const usuario = document.createElement('div')
+            usuario.className = 'small text-secondary'
+            usuario.textContent = c.usuario + (c.categoria ? ' . ' + c.categoria : '')
+            info.append(site, usuario)
+
+            const senhaTxt = document.createElement('code')
+            senhaTxt.textContent = '********'
+            let visivel = false
+
+            const btn01ho = document.createElement('button')
+            btn01ho.className = 'btn btn-sm btn-outline-secondary'
+            btn01ho.textContent = 'Mostrar'
+            btn01ho.onclick = async () => {
+                if(visivel){
+                    senhaTxt.textContent = '********'
+                    btn01ho.textContent = 'Mostrar'
+                } else{
+                const {senha} = await api(`/api/credenciais/${c.id}/senha`)
+                    senhaTxt.textContent = senha
+                    btn01ho.textContent = 'Ocultar'
+                }
+                visivel = !visivel
+            }
+
+            const dialogSenha = document.getElementById('dialogSenha')
+
+            function abrirEditar(id, site){
+                dialogSenha.dataset.id = id
+                document.getElementById('siteEditando').textContent = site
+                document.getElementById('novaSenha').value = ''
+                dialogSenha.showModal()
+            }
+
+            document.getElementById('btnCancelarSenha').addEventListener('click', () => {
+                dialogSenha.close()
+            })
+
+            document.getElementById('btnSalvarSenha').addEventListener('click', async () => {
+                const id = dialogSenha.dataset.id
+                const senha = document.getElementById('novaSenha').value
+                console.log('Editando id: ', id)
+
+                if(!id) return alert('Não achei a credencial. Feche e clique em Editar de novo.')
+                if(!senha) return alert('Digite a nova senha.')
+                try{
+                    await api(`/api/credenciais/${id}` , {method: 'PUT', body: {senha}})
+                    dialogSenha.close()
+                    carregarCredenciais()
+                }catch (erro) {
+                    console.error(erro)
+                    alert(erro.message || erro)
+                }
+            })
+
+            const btnCopiar = document.createElement('button')
+            btnCopiar.className = 'btn btn-sm btn-outiline-secondary'
+            btnCopiar.textContent = 'Copiar'
+            btnCopiar.onclick = async () => {
+                const {senha} = await api(`/api/credenciais/${c.id}/senha`)
+                await navigator.clipboard.writeText(senha)
+                btnCopiar.textContent = 'Copiado!'
+                setTimeout(() => (btnCopiar.textContent = 'Copiar'), 1500)
+            }
+
+            const btnEditar = document.createElement('button')
+            btnEditar.className = 'btn btn-sm btn-outline-secondary'
+            btnEditar.textContent = 'Editar'
+            btnEditar.onclick = () => abrirEditar(c.id, c.site)
+
+            const btnExcluir = document.createElement('button')
+            btnExcluir.className = 'btn btn-sm btn-outline-danger'
+            btnExcluir.textContent = 'Excluir'
+            btnExcluir.onclick = async () => {
+                if(!confirm(`Excluir a credencial de ${c.site}?`))return
+                await api(`/api/credenciais/${c.id}`, {method: 'DELETE'})
+                carregarTudo()
+            }
+            item.append(info, senhaTxt, btn01ho, btnCopiar, btnExcluir, btnEditar)
+            return item
+        }
+
+        async function carregarCredenciais(){
+            const url = categoriaAtual ? `/api/credenciais?categoria=${categoriaAtual}` : '/api/credenciais'
+            const lista = await api(url)
+            const area = document.getElementById('listaCredenciais')
+            area.replaceChildren(...lista.map(criarLinha))
+            document.getElementById('vazio').classList.toggle('d-none', lista.length > 0)
+        }
+
+        document.getElementById('btnSair').addEventListener('click', async () => {
+            await fetch('/api/logout', {method: 'POST'})
+            location.href = '/login'
+        })
+
+        function carregarTudo(){
+            carregarCategorias()
+            carregarCredenciais()
+        }
+        
+        document.getElementById('formCategoria').addEventListener('submit', async (e) => {
+            e.preventDefault()
+            try{
+                await api('/api/categorias', {
+                    method: 'POST',
+                    body:{nome: document.getElementById('nomeCategoria').value}})
+                e.target.reset()
+                bootstrap.Modal.getInstance(document.getElementById('modalCategoria')).hide()
+                carregarCategorias()
+            }catch (erro) {
+                console.error(erro);
+                alert(erro.message || erro);
+            }
+        })
+
+        document.getElementById('formCredencial').addEventListener('submit', async (e) => {
+            e.preventDefault()
+            try{
+                await api('/api/credenciais', {
+                    method: 'POST',
+                    body: {
+                        site: document.getElementById('site').value,
+                        usuario: document.getElementById('usuario').value,
+                        senha: document.getElementById('senha').value,
+                        categoria_id: document.getElementById('categoriaSelect').value || null
+                    },
+                })
+                e.target.reset()
+                bootstrap.Modal.getInstance(document.getElementById('modalCredencial')).hide()
+                carregarTudo()
+            }catch (erro) {
+                console.error(erro);
+                alert(erro.message || erro);
+            }
+        })
+
+        carregarTudo()
+    </script>
+</body>
+</html>
