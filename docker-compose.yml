@@ -5,10 +5,10 @@ services:
     environment:
     - SENHA_MESTRA=${SENHA_MESTRA}
     - DB_PATH=/data/cofre.db
-    - TRUST_PROXY=true
-    - COOKIE_SECURE=true
+    - TRUST_PROXY=false
+    - COOKIE_SECURE=false
     ports:
-      - "127.0.0.1:4000:4000"
+      - "4000:4000"
     volumes: 
       - cofre-dados:/data
 volumes:
