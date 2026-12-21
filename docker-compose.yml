@@ -3,9 +3,9 @@ services:
     build: .
     restart: unless-stopped
     environment:
-    DB_PATH: /data/cofre.db
-    TRUST_PROXY: "true"
-    COOKIE_SECURE: "true"
+    - DB_PATH=/data/cofre.db
+    - TRUST_PROXY=true
+    - COOKIE_SECURE=true
     ports:
       - "127.0.0.1:3000:3000"
     volumes: 
