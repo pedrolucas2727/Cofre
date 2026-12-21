@@ -147,6 +147,8 @@ app.use((req, res, next) => {
   res.redirect('/login')
 })
 
+app.get('/api/ping', (req,res) => res.status(204).end())
+
 app.use(express.static('public'))
 
 app.get('/api/categorias', (req, res) => {
