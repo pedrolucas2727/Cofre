@@ -2,8 +2,8 @@ services:
   cofre:
     build: .
     restart: unless-stopped
-    env_file: .env
     environment:
+    - SENHA_MESTRA=${SENHA_MESTRA}
     - DB_PATH=/data/cofre.db
     - TRUST_PROXY=true
     - COOKIE_SECURE=true
